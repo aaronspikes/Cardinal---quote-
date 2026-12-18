@@ -194,6 +194,14 @@ input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0}
 .pill.good{background:var(--good-bg);color:var(--good)}
 .pill.warn{background:var(--warn-bg);color:var(--warn)}
 .pill.bad{background:var(--bad-bg);color:var(--bad)}
+.aithumbs{display:flex;gap:8px;overflow-x:auto;padding:2px 0}
+.aithumbs span{position:relative;flex:0 0 auto}
+.aithumbs img{width:76px;height:76px;object-fit:cover;border-radius:12px;display:block}
+.aithumbs button{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:1}
+.aires{display:flex;flex-direction:column;gap:8px}
+.airow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+.airow .pill{min-height:24px;font-size:12px;padding:0 9px}
+.aicon{margin:0;padding-left:18px;font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
 
 /* price bar */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:35;padding:0 max(10px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
@@ -280,6 +288,7 @@ input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0}
 </div>
 <div class="bar" id="bar" hidden></div>
 <input type="file" id="logoFile" accept="image/*" hidden>
+<input type="file" id="aiFile" accept="image/*" multiple hidden>
 
 <script>
 //ENGINE-START
@@ -299,7 +308,7 @@ const DEFAULTS = {
       bullets:'Two full coats of Sherwin-Williams trim enamel\nEvery surface cleaned and lightly sanded for a smooth finish\nDings and gaps filled and sealed so lines are sharp\nYour walls and floors masked and protected\nCleaned up every day, with a walkthrough before we leave\n2-year warranty on our work',
       pros:'Makes the whole room look cleaner and newer\nA smooth, tough finish that wipes clean and resists scuffs and chips\nSharp lines along your walls and floors\nA big change in how your home looks for a small investment'},
     cab:{paint:'Sherwin-Williams Emerald Urethane Trim Enamel', tag:'Cabinets that look new, with a hard, smooth finish built for daily use.',
-      bullets:'Every door and drawer front labeled, removed, painted and put back\nSurfaces degreased, cleaned and sanded so the paint bonds\nBonding primer, then two full coats of finish\nYour floors, counters and appliances covered and protected\nCleaned up every day, with a walkthrough before we leave\n2-year warranty on our work',
+      bullets:'Every door and drawer front labeled, removed, sprayed and put back\nSurfaces degreased, cleaned and sanded so the paint bonds\nBonding primer, then an enamel that cures to a glassy, factory-like finish\nYour floors, walls, counters, lights and appliances covered and protected\nCleaned up every day, with a walkthrough before we leave\nYou make the final payment only after you tell us you love it',
       pros:'Makes the kitchen look remodeled for a fraction of the cost of new cabinets\nA smooth, durable finish that wipes clean\nNo tearing out, no weeks without a kitchen'},
     ceiling:{paint:'Sherwin-Williams ceiling paint', tag:'A bright, even ceiling that makes the whole room feel fresh.',
       bullets:'Two full coats of Sherwin-Williams ceiling paint\nCracks and small holes repaired and smoothed first\nYour walls, floors and furniture covered and protected\nSharp, clean lines where the ceiling meets the walls\nCleaned up every day, with a walkthrough before we leave\n2-year warranty on our work',
@@ -325,9 +334,11 @@ const DEFAULTS = {
   cD2L:12, cL2D:0, cSame:0,
   rDoor:29.5, rDoorCase:12, rWinCase:8.5, rCrown:1.75,
   cabMargin:40, rCabDoor:97.5, rCabDrawer:81.5, rCabFrame:16.5, rCabInside:29.5, rCabIsland:235, rCabTwo:400, rCabD2L:15, rCabDrill:12, rCabClean:5.3, cabGallery:0,
+  rCabTall:40, rCabGlass:25, rCabPanel:45, rCabShelf:35, rCabRepair:30, rCabCrown:5, rCabToe:2, rCabHood:175, rCabSand:8, rCabGrain:22, rCabHw:4, rCabBooth:0,
   rPatchS:20, rPatchM:40, rPatchL:85, rCrack:3.5, rStain:20, rTex:2.5,
   js1:300, jm1:1.03, js2:900, jm2:1.0, js3:2500, jm3:0.94, js4:6000, jm4:0.9,
   minJob:600, overhead:0, round:5,
+  aiUrl:'https://cabinet-tool-nine.vercel.app', aiKey:'',
   biz:'Cardinal Finish', bizPhone:'', logo:'data:image/png;base64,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', terms:'This price is good for 30 days. It includes preparing the surfaces, the repairs listed above, paint, and cleanup. Moving large furniture and repairs not listed are not included.',
   catalog:[
     {id:'c1', label:'Seal gaps along trim', unit:'ft', cost:1},
@@ -367,7 +378,8 @@ function cabCalc(job, st, m){
   const doors = cnt(c.doors), drawers = cnt(c.drawers), run = pos(c.run), pieces = doors + drawers;
   if (!pieces && !c.island) return null;
   const adj = c.paint === 'gallery' ? 1 + num(st.cabGallery) / 100 : 1;
-  const base = (doors * num(st.rCabDoor) + drawers * num(st.rCabDrawer)) * adj;
+  const tall = c.tall ? Math.min(doors, cnt(c.tallN)) : 0, glass = c.glass ? Math.min(doors, cnt(c.glassN)) : 0;
+  const base = (doors * num(st.rCabDoor) + drawers * num(st.rCabDrawer) + tall * num(st.rCabTall) + glass * num(st.rCabGlass)) * adj;
   const frames = c.frames ? run * num(st.rCabFrame) : 0;
   const inside = c.inside ? doors * num(st.rCabInside) : 0;
   const island = c.island ? num(st.rCabIsland) : 0;
@@ -375,21 +387,51 @@ function cabCalc(job, st, m){
   const drill = c.drill ? pieces * num(st.rCabDrill) : 0;
   const clean = c.clean ? pieces * num(st.rCabClean) : 0;
   const two = c.two ? num(st.rCabTwo) : 0;
-  const cost = base + frames + inside + island + d2l + drill + clean + two;
+  const sand = c.sand ? pieces * num(st.rCabSand) : 0;
+  const grain = c.grain ? (hasVal(c.grainN) ? cnt(c.grainN) : pieces) * num(st.rCabGrain) : 0;
+  const hw = c.hw ? (hasVal(c.hwN) ? cnt(c.hwN) : pieces) * num(st.rCabHw) : 0;
+  const panels = c.panels ? cnt(c.panelsN) * num(st.rCabPanel) : 0;
+  const shelves = c.shelves ? cnt(c.shelvesN) * num(st.rCabShelf) : 0;
+  const repairs = c.repairs ? cnt(c.repairsN) * num(st.rCabRepair) : 0;
+  const crown = c.crown ? pos(c.crownFt) * num(st.rCabCrown) : 0;
+  const toe = c.toe ? pos(c.toeFt) * num(st.rCabToe) : 0;
+  const hood = c.hood ? num(st.rCabHood) : 0;
+  const booth = c.spray === 'booth' ? num(st.rCabBooth) : 0;
+  const cost = base + frames + inside + island + d2l + drill + clean + two + sand + grain + hw + panels + shelves + repairs + crown + toe + hood + booth;
   const paintName = CAB_PAINT[c.paint === 'gallery' ? 'gallery' : 'emerald'];
+  const pl = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   const detail = [];
-  if (pieces) detail.push([doors ? doors + (doors > 1 ? ' doors' : ' door') : '', drawers ? drawers + (drawers > 1 ? ' drawer fronts' : ' drawer front') : ''].filter(Boolean).join(' and ') + ' painted');
+  if (pieces) detail.push([doors ? pl(doors, 'door', 'doors') : '', drawers ? pl(drawers, 'drawer front', 'drawer fronts') : ''].filter(Boolean).join(' and ') + ' sprayed');
+  if (tall) detail.push(pl(tall, 'tall or pantry door', 'tall or pantry doors'));
+  if (glass) detail.push(pl(glass, 'glass-front door', 'glass-front doors') + ', glass masked and protected');
   if (frames > 0) detail.push('cabinet boxes and face frames painted (' + Math.round(run * 10) / 10 + ' ft)');
   if (inside > 0) detail.push('inside of the cabinets painted');
   if (island > 0) detail.push('island or furniture-style piece painted');
   if (two > 0) detail.push('two colors (for example a different color on the island)');
   if (d2l > 0) detail.push('primer plus extra coats to go from dark to light');
-  if (drill > 0) detail.push('holes filled and re-drilled for your new handles');
-  if (clean > 0) detail.push('extra degreasing and deep cleaning');
+  if (clean > 0) detail.push('heavy cleaning and degreasing');
+  if (sand > 0) detail.push('heavy sanding to remove the old finish');
+  if (grain > 0) detail.push('wood grain filled for a smooth finish');
+  if (repairs > 0) detail.push(pl(cnt(c.repairsN), 'repair', 'repairs') + ' (dents, chips or veneer)');
+  if (drill > 0) detail.push('old hardware holes filled and new holes drilled');
+  if (hw > 0) detail.push('new hardware installed');
+  if (panels > 0) detail.push(pl(cnt(c.panelsN), 'end or appliance panel', 'end or appliance panels'));
+  if (shelves > 0) detail.push(pl(cnt(c.shelvesN), 'open shelf', 'open shelves'));
+  if (crown > 0) detail.push('crown molding (' + Math.round(pos(c.crownFt)) + ' ft)');
+  if (toe > 0) detail.push('toe kicks (' + Math.round(pos(c.toeFt)) + ' ft)');
+  if (hood > 0) detail.push('range hood surround');
+  detail.push(c.spray === 'booth' ? 'doors sprayed in a spray booth set up in your home' : 'doors sprayed at our shop');
   detail.push(paintName);
   const warn = [];
   if (c.frames && !run) warn.push('Enter the cabinet run in feet for boxes and face frames.');
   if (c.inside && !doors) warn.push('Inside of cabinets is priced per door. Enter the door count.');
+  if (c.tall && !cnt(c.tallN)) warn.push('Enter how many doors are tall or pantry doors.');
+  if (c.glass && !cnt(c.glassN)) warn.push('Enter how many doors have glass.');
+  if (c.panels && !cnt(c.panelsN)) warn.push('Enter how many end or appliance panels.');
+  if (c.shelves && !cnt(c.shelvesN)) warn.push('Enter how many open shelves.');
+  if (c.repairs && !cnt(c.repairsN)) warn.push('Enter how many repairs.');
+  if (c.crown && !pos(c.crownFt)) warn.push('Enter the crown molding length in feet.');
+  if (c.toe && !pos(c.toeFt)) warn.push('Enter the toe kick length in feet.');
   const mc = Math.min(0.95, Math.max(0, num(st.cabMargin) / 100));
   return {doors, drawers, pieces, run, cost, price: roundTo(cost / (1 - mc), st.round), detail, warn, paintName, mc};
 }
@@ -555,7 +597,10 @@ if (S.settings && S.settings.ver < 12) {
   const D12 = fresh();
   ['rCabDoor','rCabDrawer','rCabFrame','rCabInside','rCabIsland','rCabDrill','rCabClean'].forEach(k => { S.settings[k] = D12[k]; });
 }
-S.settings = Object.assign(fresh(), S.settings, {ver:12});
+if (S.settings && S.settings.ver < 13 && S.settings.single && S.settings.single.cab && /warranty/.test(S.settings.single.cab.bullets || '')) {
+  S.settings.single.cab = Object.assign({}, S.settings.single.cab, {bullets: fresh().single.cab.bullets});
+}
+S.settings = Object.assign(fresh(), S.settings, {ver:13});
 if (!S.settings.logo) S.settings.logo = fresh().logo;
 S.settings.single = Object.assign({}, fresh().single, S.settings.single);
 if (!Array.isArray(S.settings.pk) || S.settings.pk.length !== 3) S.settings.pk = fresh().pk;
@@ -749,23 +794,124 @@ function cabSum(c){
 function cabBody(j){
   const c = cabOf(j), r = calc(j, S.settings).cab;
   const sw = (label, f, sub) => swRow(label, `data-act="cabflag" data-f="${f}"`, c[f], sub);
+  const inl = (label, f, unit, ph='0') => field(label, `data-cab="${f}"`, c[f] || '', `placeholder="${ph}"`, unit).replace('<label class="field">', '<label class="field inl">');
   return `<p class="note">Count every door and every drawer front. Price is per piece, so a 30-piece kitchen is easy to quote.</p>
     ${grp(cabStep('Doors', 'doors', c.doors || '') + cabStep('Drawer fronts', 'drawers', c.drawers || ''))}
     <div class="field"><span class="fl">Paint</span>${seg([['emerald', 'Emerald Urethane'], ['gallery', 'Gallery']], c.paint === 'gallery' ? 'gallery' : 'emerald', v => `data-act="cabset" data-f="paint" data-v="${v}"`)}</div>
-    <div class="ghead">Add-ons</div>
+    <div class="field"><span class="fl">Doors sprayed</span>${seg([['shop', 'At our shop'], ['booth', 'Booth in the home']], c.spray === 'booth' ? 'booth' : 'shop', v => `data-act="cabset" data-f="spray" data-v="${v}"`)}</div>
+    <div class="ghead">Cabinet extras</div>
     ${grp(sw('Cabinet boxes and face frames', 'frames', 'Priced by the foot of cabinet run')
-      + (c.frames ? field('Cabinet run', 'data-cab="run"', c.run || '', '', 'ft').replace('<label class="field">', '<label class="field inl">') : '')
+      + (c.frames ? inl('Cabinet run', 'run', 'ft') : '')
       + sw('Inside of the cabinets', 'inside', 'Per door')
       + sw('Island or furniture-style piece', 'island')
-      + sw('Two colors', 'two', 'For example the island in a second color')
-      + sw('Dark to light color change', 'd2l', 'Primer and extra coats')
-      + sw('Re-drill for new handles', 'drill', 'Per door and drawer front')
-      + sw('Extra cleaning and degreasing', 'clean', 'For greasy kitchens'))}
+      + sw('Tall or pantry doors', 'tall', 'Added on top of the door price')
+      + (c.tall ? inl('How many tall doors', 'tallN', 'doors') : '')
+      + sw('Glass-front doors', 'glass', 'Masking the glass and muntins')
+      + (c.glass ? inl('How many glass doors', 'glassN', 'doors') : '')
+      + sw('End or appliance panels', 'panels', 'Each panel')
+      + (c.panels ? inl('How many panels', 'panelsN', 'each') : '')
+      + sw('Open shelves', 'shelves', 'Each shelf')
+      + (c.shelves ? inl('How many shelves', 'shelvesN', 'each') : '')
+      + sw('Crown molding', 'crown', 'By the foot')
+      + (c.crown ? inl('Crown length', 'crownFt', 'ft') : '')
+      + sw('Toe kicks', 'toe', 'By the foot')
+      + (c.toe ? inl('Toe kick length', 'toeFt', 'ft') : '')
+      + sw('Range hood surround', 'hood'))}
+    <div class="ghead">Color</div>
+    ${grp(sw('Two colors', 'two', 'For example the island in a second color')
+      + sw('Dark to light color change', 'd2l', 'Primer and extra coats'))}
+    <div class="ghead">Extra prep</div>
+    ${grp(sw('Heavy clean and degrease', 'clean', 'Per door and drawer front')
+      + sw('Heavy sanding', 'sand', 'Old finish, peeling or rough surfaces')
+      + sw('Grain fill', 'grain', 'Oak or open grain, for a smooth finish')
+      + (c.grain ? inl('Pieces to fill', 'grainN', 'pieces', 'All') : '')
+      + sw('Repairs', 'repairs', 'Dents, chips, veneer or water damage')
+      + (c.repairs ? inl('How many repairs', 'repairsN', 'each') : ''))}
+    <div class="ghead">Hardware</div>
+    ${grp(sw('Fill old holes and drill new ones', 'drill', 'Per door and drawer front')
+      + sw('Install new hardware', 'hw', 'Labor only, hardware priced separately')
+      + (c.hw ? inl('Pieces of hardware', 'hwN', 'pieces', 'All') : ''))}
     <p class="note warnx" data-out="cab-warn"${r && r.warn.length ? '' : ' hidden'}>${r ? esc(r.warn.join(' ')) : ''}</p>`;
+}
+const AI = {};
+const aiOf = () => { const j = job(); return AI[j.id] || (AI[j.id] = {photos:[], notes:'', busy:false, res:null, err:''}); };
+const LV = {high:'good', medium:'warn', low:'bad'};
+function aiCard(){
+  const a = aiOf(), r = a.res;
+  const thumbs = a.photos.map((p, i) => `<span><img src="${p}" alt="Kitchen photo ${i + 1}"><button data-act="aiDel" data-i="${i}" aria-label="Remove photo ${i + 1}">&times;</button></span>`).join('');
+  const row = (label, v, lv) => `<div class="airow"><span>${label}</span><span><b class="num">${v}</b>${lv ? ` <span class="pill ${LV[lv] || 'bad'}">${lv}</span>` : ''}</span></div>`;
+  const yn = v => v ? 'Yes' : 'No';
+  let res = '';
+  if (r) {
+    res = `<div class="aires">
+      <p class="note">${esc(r.summary)}</p>
+      ${row('Doors', r.doors, r.confidence.doors)}${row('Drawer fronts', r.drawer_fronts, r.confidence.drawer_fronts)}${row('Cabinet run', r.run_ft + ' ft', r.confidence.run_ft)}
+      ${row('Tall / glass doors', r.tall_doors + ' / ' + r.glass_doors, r.confidence.extras)}
+      ${row('Island', yn(r.island))}${row('End panels / open shelves', r.end_panels + ' / ' + r.open_shelves)}
+      ${row('Crown / toe kicks', r.crown_ft + ' ft / ' + r.toe_kick_ft + ' ft')}${row('Hood surround', yn(r.hood_surround))}
+      ${row('Hardware pieces', r.hardware_count)}${row('Finish now', esc(r.current_finish || '?') + ', ' + esc(r.door_style || '?'))}
+      ${row('Heavy degrease / sanding', yn(r.heavy_degrease) + ' / ' + yn(r.heavy_sanding))}${row('Grain fill / repairs', yn(r.grain_fill_recommended) + ' / ' + r.repairs)}
+      ${r.paintable ? '' : '<p class="note warnx">The AI thinks these cabinets may not be good for paint. Check in person.</p>'}
+      ${r.concerns.length ? `<div class="ghead">Check in person</div><ul class="aicon">${r.concerns.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+      <button class="btn pri" data-act="aiApply">Put these numbers in the form</button>
+      <p class="note">Every number is a starting point. Check the counts before you show a price.</p></div>`;
+  }
+  return `<section class="card"><div class="lt"><h3>AI estimate from photos</h3></div>
+    <p class="note">Take 4 to 8 photos: each wall from the far side of the room, the island from both sides, and any pantry or tall cabinets. Add a note for anything the photos do not show.</p>
+    ${a.photos.length ? `<div class="aithumbs">${thumbs}</div>` : ''}
+    <button class="btn" data-act="aiPick">${a.photos.length ? 'Add more photos' : 'Add kitchen photos'}</button>
+    <label class="field"><span class="fl">Notes for the AI (optional)</span><textarea data-ainotes="1" rows="2" placeholder="Going white from dark oak, island in navy, inside of uppers too">${esc(a.notes)}</textarea></label>
+    <button class="btn pri" data-act="aiRun"${a.busy || !a.photos.length ? ' disabled' : ''}>${a.busy ? 'Reading the photos. About a minute...' : 'Read photos'}</button>
+    ${a.err ? `<p class="note warnx">${esc(a.err)}</p>` : ''}
+    ${res}</section>`;
+}
+async function aiRun(){
+  const a = aiOf(), s = S.settings;
+  if (!s.aiKey) { a.err = 'Add your estimator key in Settings, under AI photo estimator.'; render(); return; }
+  a.busy = true; a.err = ''; render();
+  try {
+    const r = await fetch(String(s.aiUrl || '').replace(/\/$/, '') + '/api/estimate', {method:'POST', headers:{'Content-Type':'application/json', 'x-estimator-key':s.aiKey}, body:JSON.stringify({photos:a.photos, notes:a.notes})});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ('Server error ' + r.status));
+    a.res = d;
+  } catch (e) { a.err = 'Could not read the photos: ' + (e.message || e); }
+  a.busy = false; render();
+}
+function aiApply(){
+  const r = aiOf().res; if (!r) return;
+  const j = job(), c = Object.assign({}, j.cab);
+  const setN = (flag, f, v) => { c[flag] = v > 0; if (v > 0) c[f] = String(v); };
+  c.doors = String(r.doors); c.drawers = String(r.drawer_fronts);
+  if (r.run_ft > 0) { c.frames = true; c.run = String(r.run_ft); }
+  c.island = !!r.island;
+  setN('tall', 'tallN', r.tall_doors); setN('glass', 'glassN', r.glass_doors);
+  setN('panels', 'panelsN', r.end_panels); setN('shelves', 'shelvesN', r.open_shelves);
+  setN('crown', 'crownFt', r.crown_ft); setN('toe', 'toeFt', r.toe_kick_ft);
+  setN('repairs', 'repairsN', r.repairs);
+  c.hood = !!r.hood_surround; c.clean = !!r.heavy_degrease; c.sand = !!r.heavy_sanding; c.grain = !!r.grain_fill_recommended;
+  if (r.hardware_count > 0) c.hwN = String(r.hardware_count);
+  if (r.dark_to_light !== null) c.d2l = r.dark_to_light;
+  if (r.two_tone !== null) c.two = r.two_tone;
+  if (r.inside_boxes !== null) c.inside = r.inside_boxes;
+  j.cab = c; j.aiSummary = r.summary; save(); render();
+}
+function aiAddFiles(files){
+  const a = aiOf();
+  [...files].slice(0, 10 - a.photos.length).forEach(f => {
+    const rd = new FileReader();
+    rd.onload = () => { const im = new Image(); im.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+      cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      try { a.photos.push(cv.toDataURL('image/jpeg', 0.82)); } catch (err) {}
+      a.res = null; render();
+    }; im.onerror = () => { a.err = 'One photo could not be opened. Try taking it again or choose it as a JPEG.'; render(); }; im.src = rd.result; };
+    rd.readAsDataURL(f);
+  });
 }
 function cabTab(){
   const j = job(), c = calc(j, S.settings).cab;
-  return `<section class="card"><div class="lt"><h3>Kitchen cabinets</h3><b class="num" style="font-size:22px" data-out="cab-price">${c ? money(c.price) : '$0'}</b></div>${cabBody(j)}</section>`;
+  return aiCard() + `<section class="card"><div class="lt"><h3>Kitchen cabinets</h3><b class="num" style="font-size:22px" data-out="cab-price">${c ? money(c.price) : '$0'}</b></div>${cabBody(j)}</section>`;
 }
 function roomsTab(){
   const j = job();
@@ -886,9 +1032,10 @@ function cabSteps(c){
   const k = c.cab, st = ['We cover your floors, counters and appliances.'];
   if (!k) return st;
   st.push('We label every door and drawer front, remove them with their hardware, and keep them in order so each goes back in its place.');
-  st.push(k.detail.some(x => /degreasing/.test(x)) ? 'We degrease and deep clean every surface, then sand lightly so the paint bonds.' : 'We clean every surface, then sand lightly so the paint bonds.');
+  st.push(k.detail.some(x => /degreasing/.test(x)) ? 'We degrease and deep clean every surface, then sand so the paint bonds.' : 'We degrease every surface, then sand so the paint bonds.');
+  if (k.detail.some(x => /grain filled/.test(x))) st.push('We fill the wood grain so the finish comes out smooth.');
   st.push(k.detail.some(x => /dark to light/.test(x)) ? 'We prime with a bonding primer and add extra coats so the old color cannot show through.' : 'We prime with a bonding primer.');
-  st.push('We paint two smooth coats of ' + k.paintName + '.');
+  st.push('We spray ' + k.paintName + ', an enamel that cures to a glassy, factory-like finish.');
   st.push('We rehang everything, adjust the doors and walk through the finished work with you.');
   return st;
 }
@@ -1045,7 +1192,7 @@ function settingsView(){
        <p class="note">Percentages are added together with the color change, then applied to the paint cost. Very tall replaces tall. Height uses the peak for vaulted rooms.</p>`)}
     ${A('cab', 'Cabinets', 'Sub rates',
       `<div class="ghead">Margin</div>${grp(F('Cabinet margin', 'cabMargin', '%'))}
-       <div class="ghead">Sub cost, before margin</div>${grp(F('Door', 'rCabDoor', '$ each') + F('Drawer front', 'rCabDrawer', '$ each') + F('Boxes and face frames', 'rCabFrame', '$ / ft') + F('Inside of cabinets', 'rCabInside', '$ per door') + F('Island or furniture piece', 'rCabIsland', '$ flat') + F('Second color', 'rCabTwo', '$ flat') + F('Dark to light', 'rCabD2L', '%') + F('Re-drill for handles', 'rCabDrill', '$ each') + F('Extra degreasing', 'rCabClean', '$ each') + F('Gallery vs Emerald', 'cabGallery', '%'))}
+       <div class="ghead">Sub cost, before margin</div>${grp(F('Door', 'rCabDoor', '$ each') + F('Drawer front', 'rCabDrawer', '$ each') + F('Boxes and face frames', 'rCabFrame', '$ / ft') + F('Inside of cabinets', 'rCabInside', '$ per door') + F('Island or furniture piece', 'rCabIsland', '$ flat') + F('Second color', 'rCabTwo', '$ flat') + F('Dark to light', 'rCabD2L', '%') + F('Re-drill for handles', 'rCabDrill', '$ each') + F('Extra degreasing', 'rCabClean', '$ each') + F('Tall or pantry door, extra', 'rCabTall', '$ each') + F('Glass-front door, extra', 'rCabGlass', '$ each') + F('End or appliance panel', 'rCabPanel', '$ each') + F('Open shelf', 'rCabShelf', '$ each') + F('Repair', 'rCabRepair', '$ each') + F('Crown molding', 'rCabCrown', '$ / ft') + F('Toe kicks', 'rCabToe', '$ / ft') + F('Range hood surround', 'rCabHood', '$ flat') + F('Heavy sanding', 'rCabSand', '$ per piece') + F('Grain fill', 'rCabGrain', '$ per piece') + F('Install new hardware', 'rCabHw', '$ per piece') + F('Spray booth in the home', 'rCabBooth', '$ flat') + F('Gallery vs Emerald', 'cabGallery', '%'))}
        <p class="note">Cabinets use their own margin, 40% to start. At 40% these start near $165 a door, $135 a drawer front, $27 a foot for boxes and face frames, $50 per door inside, $390 for an island, $665 for a second color, $20 per piece to re-drill and $9 per piece for extra degreasing. They are set so a 23 door, 13 drawer front kitchen with an island, two colors and 30 ft of boxes costs you about $4,500 and sells near $7,500. Dark to light adds a percentage to the doors, drawers and frames. Gallery vs Emerald changes the price when Gallery is chosen, use a negative number if Gallery costs less. Replace these with your sub's real numbers.</p>`)}
     ${A('size', 'Room and job size', 'Scales and minimum',
       `<div class="ghead">Room size scale</div>${grp(F('Floor area 1', 's1', 'sq ft') + F('Multiplier 1', 'm1') + F('Floor area 2', 's2', 'sq ft') + F('Multiplier 2', 'm2') + F('Floor area 3', 's3', 'sq ft') + F('Multiplier 3', 'm3') + F('Floor area 4', 's4', 'sq ft') + F('Multiplier 4', 'm4'))}
@@ -1070,6 +1217,7 @@ function settingsView(){
     ${A('cat', 'Quick-add price list', plural(s.catalog.length, 'item'),
       `<p class="note">These appear as one-tap buttons in every room. Each job keeps the price it was added at, so changing a price here does not change old quotes.</p>
        ${cat ? grp(cat) : ''}<button class="btn" data-act="addCat">${I.plus} Add to price list</button>`)}
+    ${A('ai', 'AI photo estimator', s.aiKey ? 'Key saved' : 'Not set up', grp(tf('Server', 'data-set="aiUrl" data-str="1"', s.aiUrl) + `<label class="lrow"><span class="ln">Estimator key</span><input type="password" class="t" data-set="aiKey" data-str="1" value="${esc(s.aiKey)}" autocomplete="off" placeholder="Same key as in Vercel"></label>`) + `<p class="note">The key must match the ESTIMATOR_KEY setting on the server. It stays on this phone.</p>`)}
     ${A('biz', 'Business and terms', s.biz || '', grp(`<div class="lrow"><span class="ln">Logo</span><span style="display:flex;gap:8px"><button class="btn" data-act="logoPick">${s.logo ? 'Change' : 'Add logo'}</button>${s.logo ? '<button class="btn" data-act="logoDel">Remove</button>' : ''}</span></div>` + tf('Business name', 'data-set="biz" data-str="1"', s.biz) + tf('Phone', 'data-set="bizPhone" data-str="1" inputmode="tel"', s.bizPhone)) + ta('Terms on every quote', 'data-set="terms" data-str="1"', s.terms, 4).replace('class="field pad"', 'class="field"'))}
   </section>
   <button class="btn danger ${armed === 'reset' ? 'armed' : ''}" data-act="reset">${armed === 'reset' ? 'Tap again to reset all rates' : 'Reset rates to defaults'}</button>`;
@@ -1146,6 +1294,7 @@ document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
   if (d.item) { const it = room(d.room).items.find(x => x.id === d.item); it[d.f] = t.value; }
   else if (d.room) { room(d.room)[d.f] = t.value; }
+  else if (d.ainotes) { aiOf().notes = t.value; return; }
   else if (d.cab) { const j = job(); j.cab = Object.assign({}, j.cab); j.cab[d.cab] = t.value; }
   else if (d.extra) { job().extras.find(x => x.id === d.extra)[d.f] = t.value; }
   else if (d.jd) { const j = job(); j.defaults = jd(j); j.defaults[d.jd] = t.value; }
@@ -1169,6 +1318,10 @@ document.addEventListener('click', e => {
   else if (a === 'newJob') { const j = newJob({rooms:[newRoom({name:'Room 1'})]}); S.jobs.unshift(j); S.currentId = j.id; view = 'job'; tab = 'rooms'; openRoom = j.rooms[0].id; barOpen = false; openAcc.cust = true; }
   else if (a === 'back') { view = view === 'settings' && S.currentId && job() && prevView === 'job' ? 'job' : 'jobs'; }
   else if (a === 'settings') { prevView = view; view = 'settings'; }
+  else if (a === 'aiPick') { document.getElementById('aiFile').click(); return; }
+  else if (a === 'aiDel') { const x = aiOf(); x.photos.splice(+b.dataset.i, 1); x.res = null; }
+  else if (a === 'aiRun') { aiRun(); return; }
+  else if (a === 'aiApply') { aiApply(); return; }
   else if (a === 'tab') { tab = b.dataset.t; copyMsg = ''; fallbackText = ''; }
   else if (a === 'acc') { openAcc[b.dataset.k] = !openAcc[b.dataset.k]; }
   else if (a === 'bar') { barOpen = !barOpen; }
@@ -1225,6 +1378,7 @@ document.addEventListener('click', e => {
   save(); render();
   if (a === 'open' || a === 'back' || a === 'settings' || a === 'newJob') window.scrollTo(0, 0);
 });
+document.getElementById('aiFile').addEventListener('change', e => { if (e.target.files) aiAddFiles(e.target.files); e.target.value = ''; });
 document.getElementById('logoFile').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
   const rd = new FileReader();
