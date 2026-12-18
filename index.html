@@ -867,7 +867,7 @@ function aiCard(){
 }
 async function aiRun(){
   const a = aiOf(), s = S.settings;
-  if (!s.aiKey) { a.err = 'Add your estimator key in Settings, under AI photo estimator.'; render(); return; }
+  if (!s.aiKey) { a.err = 'Add your tool password in Settings, under AI photo estimator.'; render(); return; }
   a.busy = true; a.err = ''; render();
   try {
     const r = await fetch(String(s.aiUrl || '').replace(/\/$/, '') + '/api/estimate', {method:'POST', headers:{'Content-Type':'application/json', 'x-estimator-key':s.aiKey}, body:JSON.stringify({photos:a.photos, notes:a.notes})});
@@ -897,13 +897,13 @@ function aiApply(){
 }
 function aiAddFiles(files){
   const a = aiOf();
-  [...files].slice(0, 10 - a.photos.length).forEach(f => {
+  [...files].slice(0, 8 - a.photos.length).forEach(f => {
     const rd = new FileReader();
     rd.onload = () => { const im = new Image(); im.onload = () => {
-      const k = Math.min(1, 1600 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+      const k = Math.min(1, 1280 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
       cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
       cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-      try { a.photos.push(cv.toDataURL('image/jpeg', 0.82)); } catch (err) {}
+      try { a.photos.push(cv.toDataURL('image/jpeg', 0.78)); } catch (err) {}
       a.res = null; render();
     }; im.onerror = () => { a.err = 'One photo could not be opened. Try taking it again or choose it as a JPEG.'; render(); }; im.src = rd.result; };
     rd.readAsDataURL(f);
@@ -1217,7 +1217,7 @@ function settingsView(){
     ${A('cat', 'Quick-add price list', plural(s.catalog.length, 'item'),
       `<p class="note">These appear as one-tap buttons in every room. Each job keeps the price it was added at, so changing a price here does not change old quotes.</p>
        ${cat ? grp(cat) : ''}<button class="btn" data-act="addCat">${I.plus} Add to price list</button>`)}
-    ${A('ai', 'AI photo estimator', s.aiKey ? 'Key saved' : 'Not set up', grp(tf('Server', 'data-set="aiUrl" data-str="1"', s.aiUrl) + `<label class="lrow"><span class="ln">Estimator key</span><input type="password" class="t" data-set="aiKey" data-str="1" value="${esc(s.aiKey)}" autocomplete="off" placeholder="Same key as in Vercel"></label>`) + `<p class="note">The key must match the ESTIMATOR_KEY setting on the server. It stays on this phone.</p>`)}
+    ${A('ai', 'AI photo estimator', s.aiKey ? 'Key saved' : 'Not set up', grp(tf('Server', 'data-set="aiUrl" data-str="1"', s.aiUrl) + `<label class="lrow"><span class="ln">Password</span><input type="password" class="t" data-set="aiKey" data-str="1" value="${esc(s.aiKey)}" autocomplete="off" placeholder="Your in-home tool password"></label>`) + `<p class="note">Use the same password as your in-home mockup tool. It stays on this phone.</p>`)}
     ${A('biz', 'Business and terms', s.biz || '', grp(`<div class="lrow"><span class="ln">Logo</span><span style="display:flex;gap:8px"><button class="btn" data-act="logoPick">${s.logo ? 'Change' : 'Add logo'}</button>${s.logo ? '<button class="btn" data-act="logoDel">Remove</button>' : ''}</span></div>` + tf('Business name', 'data-set="biz" data-str="1"', s.biz) + tf('Phone', 'data-set="bizPhone" data-str="1" inputmode="tel"', s.bizPhone)) + ta('Terms on every quote', 'data-set="terms" data-str="1"', s.terms, 4).replace('class="field pad"', 'class="field"'))}
   </section>
   <button class="btn danger ${armed === 'reset' ? 'armed' : ''}" data-act="reset">${armed === 'reset' ? 'Tap again to reset all rates' : 'Reset rates to defaults'}</button>`;
